@@ -10,6 +10,7 @@ export function PwaSetup() {
   const [evt, setEvt] = useState<BIP | null>(null);
   const [ios, setIos] = useState(false);
   const [hidden, setHidden] = useState(true);
+  /* eslint-disable react-hooks/set-state-in-effect -- browser-only install state, read once on mount */
   useEffect(() => {
     if ("serviceWorker" in navigator && process.env.NODE_ENV === "production") navigator.serviceWorker.register("/sw.js").catch(() => null);
     const standalone = window.matchMedia("(display-mode: standalone)").matches || (navigator as unknown as { standalone?: boolean }).standalone;
