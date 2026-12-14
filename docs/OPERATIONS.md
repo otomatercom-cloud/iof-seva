@@ -75,3 +75,6 @@ Closed cases are only ever **archived** (never deleted). Set `otm_iof_seva.reten
 ## Backups
 `scripts/backup-server.sh` dumps the database and the filestore (case documents) every night at 02:30 into `/var/backups/iof-seva`, keeping 14 days (install lines are at the top of the script). Copy that folder off the server regularly.
 Restore: `sudo -u postgres createdb demo_restore && sudo -u postgres pg_restore -d demo_restore <file>.dump`, then unpack the `.tgz` into the Odoo `filestore` folder under the new database name.
+
+## Mobile app (PWA)
+The portal installs on phones as an app (no app store): open `https://<your-domain>/login` in Chrome (Android) → menu → **Install app**; on iPhone use Safari → Share → **Add to Home Screen**. It opens full-screen with the IOF icon. The service worker caches only icons/static files and an offline page; **case data is never stored on the phone**. Needs HTTPS. Case lists use a compact card layout on small screens.

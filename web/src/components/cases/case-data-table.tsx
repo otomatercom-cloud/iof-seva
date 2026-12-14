@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight, Columns3, Download, FilterX, Search, SearchX } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight, Columns3, Download, FilterX, SlidersHorizontal, Search, SearchX } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, EmptyState } from "@/components/ui/card";
 import { Input, Select } from "@/components/ui/form";
@@ -115,6 +115,7 @@ export function CaseDataTable({ view = "all", initial, title, rowAction }: { vie
   const dirty = JSON.stringify(f) !== JSON.stringify({ ...emptyFilters, ...initial });
   const show = (k: ColKey) => vis[k];
 
+  const [showFilters, setShowFilters] = useState(false);
   const cell = (k: ColKey, c: Case) => {
     switch (k) {
       case "caseNo": return <span className="font-medium tabular text-brand-dark">{c.caseNo}</span>;
@@ -142,16 +143,17 @@ export function CaseDataTable({ view = "all", initial, title, rowAction }: { vie
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
             <Input value={f.q} onChange={(e) => set("q", e.target.value)} placeholder="Search case no., name, victim, sponsor, state…" className="pl-9" aria-label="Search cases" />
           </div>
+          <Button variant="outline" className="md:hidden" onClick={() => setShowFilters((v) => !v)} aria-expanded={showFilters}><SlidersHorizontal /> Filters{dirty ? " •" : ""}</Button>
           <Dropdown>
-            <DropdownTrigger asChild><Button variant="outline"><Columns3 /> Columns</Button></DropdownTrigger>
+            <DropdownTrigger asChild><Button variant="outline" className="hidden md:inline-flex"><Columns3 /> Columns</Button></DropdownTrigger>
             <DropdownContent className="max-h-80 overflow-y-auto">
               <DropdownLabel>Visible columns</DropdownLabel>
               {COLS.map((c) => <DropdownCheckbox key={c.key} checked={vis[c.key]} onCheckedChange={(v) => setVis((s) => ({ ...s, [c.key]: !!v }))} onSelect={(e) => e.preventDefault()}>{c.label}</DropdownCheckbox>)}
             </DropdownContent>
           </Dropdown>
-          <Button variant="outline" onClick={async () => { try { const all = USE_ODOO ? await odoo<Case[]>("export_cases", { ...params, page: 0 }) : res.all!; downloadCSV(`iof-seva-cases-${new Date().toISOString().slice(0, 10)}.csv`, all, users, issues); toast({ kind: "success", title: "CSV exported", body: `${all.length} cases · Excel register column layout.` }); } catch (e) { toast({ kind: "error", title: "Export failed", body: e instanceof Error ? e.message : undefined }); } }}><Download /> Export CSV</Button>
+          <Button variant="outline" className="hidden md:inline-flex" onClick={async () => { try { const all = USE_ODOO ? await odoo<Case[]>("export_cases", { ...params, page: 0 }) : res.all!; downloadCSV(`iof-seva-cases-${new Date().toISOString().slice(0, 10)}.csv`, all, users, issues); toast({ kind: "success", title: "CSV exported", body: `${all.length} cases · Excel register column layout.` }); } catch (e) { toast({ kind: "error", title: "Export failed", body: e instanceof Error ? e.message : undefined }); } }}><Download /> Export CSV</Button>
         </div>
-        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-6">
+        <div className={cn("gap-2 sm:grid-cols-2 lg:grid-cols-6 md:grid", showFilters ? "grid" : "hidden")}>
           <ProvinceSelector value={f.province} onChange={(v) => set("province", v)} placeholder="All provinces" />
           <Select value={f.status} onChange={(e) => set("status", e.target.value)} placeholder="All statuses" aria-label="Status filter">{STATUSES.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}</Select>
           <Select value={f.issue} onChange={(e) => set("issue", e.target.value)} placeholder="All issue types" aria-label="Issue type filter">{issues.map((i) => <option key={i.id} value={i.id}>{i.name}{i.active ? "" : " (inactive)"}</option>)}</Select>
@@ -162,8 +164,20 @@ export function CaseDataTable({ view = "all", initial, title, rowAction }: { vie
         </div>
       </div>
 
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[960px] text-left text-[13px]">
+      <ul className="divide-y divide-line md:hidden" aria-label="Cases">
+        {rows.map((c) => (
+          <li key={c.id}>
+            <Link href={`/cases/${c.id}`} className="block px-4 py-3 active:bg-brand-50">
+              <div className="flex items-center justify-between gap-2"><span className="font-medium tabular text-brand-dark">{c.caseNo}</span><PriorityBadge priority={c.priority} /></div>
+              <p className="mt-0.5 line-clamp-2 font-medium text-ink">{c.name}</p>
+              <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted"><StatusBadge status={c.status} /><span>{c.handlingCommittee}</span><span>· {timeAgo(c.updatedAt)}</span></div>
+            </Link>
+            {rowAction && <div className="px-4 pb-3">{rowAction(c)}</div>}
+          </li>
+        ))}
+      </ul>
+      <div>
+        <div className="hidden overflow-x-auto md:block"><table className="w-full min-w-[960px] text-left text-[13px]">
           <thead className="bg-brand-50/60 text-xs text-muted">
             <tr>
               {COLS.filter((c) => show(c.key)).map((c) => (
@@ -188,7 +202,7 @@ export function CaseDataTable({ view = "all", initial, title, rowAction }: { vie
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></div>
         {rows.length === 0 && !res.loading && <EmptyState icon={<SearchX />} title={title ? `No ${title.toLowerCase()} match` : "No cases match your filters"} description="Try clearing a filter or searching by a different keyword." action={dirty ? <Button variant="outline" onClick={() => { setF({ ...emptyFilters, ...initial }); }}>Clear filters</Button> : undefined} />}
       </div>
 

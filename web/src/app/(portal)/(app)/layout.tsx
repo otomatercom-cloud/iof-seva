@@ -7,6 +7,7 @@ import { useHydrated } from "@/lib/hooks";
 import { useCurrentUser } from "@/lib/store";
 import { useToast } from "@/components/ui/toast";
 import { IofMark } from "@/components/common/logo";
+import { PwaSetup } from "@/components/common/pwa";
 
 function ErrorBridge() {
   const { toast } = useToast();
@@ -38,6 +39,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex h-screen overflow-hidden bg-[#fafdfb]">
       <ErrorBridge />
+      <PwaSetup />
       <div className="hidden lg:block"><AppSidebar collapsed={collapsed} onToggle={() => setCollapsed((c) => !c)} /></div>
       {mobile && (
         <div className="fixed inset-0 z-50 lg:hidden">
