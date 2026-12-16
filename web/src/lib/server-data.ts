@@ -103,7 +103,7 @@ export function useStats(range: Range = {}): { stats: Stats | null; loading: boo
     let alive = true; setLoading(true);
     odoo<Raw>("stats", { from: range.from, to: range.to })
       .then((r) => alive && setRemote(fromRaw(r, issues)))
-      .catch(() => {})
+      .catch((e: Error) => { if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent("iof-error", { detail: `Dashboard numbers failed: ${e.message}` })); })
       .finally(() => alive && setLoading(false));
     return () => { alive = false; };
   }, [version, key, issues]); // eslint-disable-line react-hooks/exhaustive-deps
