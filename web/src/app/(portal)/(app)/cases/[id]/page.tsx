@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { USE_ODOO } from "@/lib/config";
 import { odoo } from "@/lib/odoo-client";
 import type { Case } from "@/lib/types";
-import { ArrowLeft, BellRing, CalendarClock, RefreshCw } from "lucide-react";
+import { ArrowLeft, BellRing, Check, CalendarClock, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge, EmptyState } from "@/components/ui/card";
 import { Field, Input, Select, Textarea } from "@/components/ui/form";
@@ -28,6 +28,7 @@ export default function CaseDetailPage() {
   const updateStatus = useStore((s) => s.updateStatus);
   const addTimeline = useStore((s) => s.addTimeline);
   const setFollowup = useStore((s) => s.setFollowup);
+  const completeFollowup = useStore((s) => s.completeFollowup);
   const { toast } = useToast();
   const c = USE_ODOO ? all.find((x) => x.id === id) : visibleCases(me, all).find((x) => x.id === id);
   const [loaded, setLoaded] = useState(!USE_ODOO);
@@ -64,6 +65,7 @@ export default function CaseDetailPage() {
         <div className="mb-5 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-line bg-white px-4 py-3 text-sm">
           {c.followupDate && (() => { const due = c.followupDate <= new Date().toISOString().slice(0, 10); return (
             <span className={`inline-flex items-center gap-2 font-medium ${due ? "text-red-700" : "text-ink"}`}><BellRing className="size-4" />Next follow-up: {fmtDate(c.followupDate)}{due ? " · due" : ""}{c.followupNote ? <span className="font-normal text-muted"> – {c.followupNote}</span> : null}</span>); })()}
+          {can && c.followupDate && <Button size="sm" variant="soft" onClick={async () => { if (await completeFollowup(c.id)) toast({ kind: "success", title: "Follow-up marked done" }); }}><Check /> Mark done</Button>}
           {can && QUICK[c.status] && (
             <span className="flex flex-wrap items-center gap-2 sm:ml-auto"><span className="text-xs text-muted">Next step:</span>
               {QUICK[c.status]!.filter((q) => nextStatuses(c.status, me.role === "president").includes(q.to)).map((q) => (

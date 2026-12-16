@@ -438,6 +438,18 @@ class OtmIofApi(models.AbstractModel):
         return self._case_dict(case)
 
     @api.model
+    def complete_followup(self, case_id, note=False):
+        """Mark the scheduled follow-up as done: clear it, log it and close its reminders."""
+        case = self._case(case_id)
+        if not case.followup_date:
+            raise UserError(self.env._("No follow-up is scheduled on this case."))
+        note = (note or "").strip()[:500]
+        case._log("followup", self.env._("Follow-up done (%(d)s)%(n)s", d=case.followup_date, n=(" – " + note) if note else ""))
+        case.write({"followup_date": False, "followup_note": False, "followup_notified_on": False})
+        case.sudo().activity_ids.filtered(lambda a: (a.summary or "").startswith("Follow-up due")).action_feedback(feedback="Follow-up done")
+        return self._case_dict(case)
+
+    @api.model
     def add_timeline(self, case_id, etype, text, internal=False):
         case = self._case(case_id)
         if etype not in USER_EVENT_TYPES:
