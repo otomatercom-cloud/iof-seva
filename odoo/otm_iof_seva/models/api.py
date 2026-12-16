@@ -497,10 +497,14 @@ class OtmIofApi(models.AbstractModel):
         return True
 
     @api.model
+    def _check_password_policy(self, pw):
+        if len(pw or "") < 10 or pw.lower() == pw or pw.upper() == pw or not any(c.isdigit() for c in pw):
+            raise UserError(self.env._("Password: at least 10 characters with upper case, lower case and a number."))
+
+    @api.model
     def change_my_password(self, old, new):
         new = (new or "").strip()
-        if len(new) < 10 or new.lower() == new or new.upper() == new or not any(c.isdigit() for c in new):
-            raise UserError(self.env._("New password: at least 10 characters with upper case, lower case and a number."))
+        self._check_password_policy(new)
         if new == old:
             raise UserError(self.env._("New password must be different from the old one."))
         try:
@@ -522,6 +526,7 @@ class OtmIofApi(models.AbstractModel):
         if u.get("phone"):
             vals["phone"] = u["phone"]
         if u.get("password"):
+            self._check_password_policy(u["password"])
             vals["password"] = u["password"]
         for key, fname in (("notifyEmail", "iof_notify_email"), ("notifyWhatsapp", "iof_notify_whatsapp")):
             if key in u:

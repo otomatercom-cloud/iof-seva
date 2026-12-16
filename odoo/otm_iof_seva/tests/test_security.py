@@ -180,6 +180,16 @@ class TestIofSeva(TransactionCase):
         self.assertFalse(c.active)
         self.assertTrue(fresh.active)
 
+    def test_new_user_needs_a_strong_initial_password(self):
+        api = self.env["otm.iof.api"].with_user(self.pres)
+        base = {"name": "New Coord", "email": "newcoord@iof.test", "role": "coordinator", "provinceCode": "IOF-EP-Dammam"}
+        with self.assertRaises(UserError):
+            api.upsert_user(dict(base))
+        with self.assertRaises(UserError):
+            api.upsert_user(dict(base, password="weak"))
+        self.assertTrue(api.upsert_user(dict(base, password="Strong#Pass123")))
+        self.assertTrue(self.env["res.users"].sudo().search([("login", "=", "newcoord@iof.test")]))
+
     def test_bootstrap_includes_signed_in_user_without_committee(self):
         admin = self.env.ref("base.user_admin")
         admin.group_ids = [(4, self.env.ref("otm_iof_seva.group_iof_president").id)]

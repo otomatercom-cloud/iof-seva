@@ -52,7 +52,7 @@ interface State {
   upsertIssueType: (it: Omit<IssueType, "id"> & { id?: string }) => void;
   toggleIssueType: (id: string) => void;
   toggleUser: (id: string) => void;
-  upsertUser: (u: Omit<User, "id"> & { id?: string }) => void;
+  upsertUser: (u: Omit<User, "id"> & { id?: string; password?: string }) => Promise<boolean>;
   toggleProvince: (code: string) => void;
   addProvince: (name: string, region: RegionCode, prefix?: string) => void;
   setProvincePrefix: (code: string, prefix: string) => void;
@@ -98,7 +98,7 @@ function odooActions(set: Setter, get: () => State, fail: (e: unknown) => never)
     upsertIssueType: (it) => void run(() => odoo("upsert_issue_type", it)),
     toggleIssueType: (id) => void run(() => odoo("toggle_issue_type", id)),
     toggleUser: (id) => void run(() => odoo("toggle_user", id)),
-    upsertUser: (u) => void run(() => odoo("upsert_user", u)),
+    upsertUser: async (u) => { try { await run(() => odoo("upsert_user", u)); return true; } catch { return false; } },
     toggleProvince: (code) => void run(() => odoo("toggle_committee", code)),
     addProvince: (name, region, prefix) => void run(() => odoo("add_committee", name, region, prefix ?? false)),
     setProvincePrefix: (code, prefix) => void run(() => odoo("set_prefix", code, prefix)),
@@ -247,7 +247,7 @@ export const useStore = create<State>()(
           set((s) => ({ issueTypes: it.id ? s.issueTypes.map((x) => (x.id === it.id ? ({ ...x, ...it } as IssueType) : x)) : [...s.issueTypes, { ...it, id: uid("it") } as IssueType] })),
         toggleIssueType: (id) => set((s) => ({ issueTypes: s.issueTypes.map((x) => (x.id === id ? { ...x, active: !x.active } : x)) })),
         toggleUser: (id) => set((s) => ({ users: s.users.map((x) => (x.id === id ? { ...x, active: !x.active } : x)) })),
-        upsertUser: (u) => set((s) => ({ users: u.id ? s.users.map((x) => (x.id === u.id ? ({ ...x, ...u } as User) : x)) : [...s.users, { ...u, id: uid("u") } as User] })),
+        upsertUser: async (u) => { const { password: _pw, ...rest } = u; void _pw; set((s) => ({ users: rest.id ? s.users.map((x) => (x.id === rest.id ? ({ ...x, ...rest } as User) : x)) : [...s.users, { ...rest, id: uid("u") } as User] })); return true; },
         setProvincePrefix: (code, prefix) => set((s) => ({ provinces: s.provinces.map((p) => (p.code === code ? { ...p, prefix: prefix.trim().toUpperCase() } : p)) })),
         addProvince: (name, region, prefix) => set((s) => {
           const parent = s.provinces.find((p) => p.region === region && p.kind === "region");
