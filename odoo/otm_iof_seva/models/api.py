@@ -433,6 +433,8 @@ class OtmIofApi(models.AbstractModel):
         case.write({"followup_date": day, "followup_note": note if day else False, "followup_notified_on": False})
         case._log("update", self.env._("Next follow-up: %(d)s%(n)s", d=day, n=(" – " + note) if note else "") if day
                   else self.env._("Follow-up cleared."))
+        if day and day <= fields.Date.context_today(self) and case.assignment_state != "draft":
+            case._followup_remind()  # due today: show in the bell right away
         return self._case_dict(case)
 
     @api.model

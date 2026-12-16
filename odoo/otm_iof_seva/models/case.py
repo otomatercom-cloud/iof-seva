@@ -374,11 +374,16 @@ class OtmIofCase(models.Model):
                                     ("followup_notified_on", "!=", today), ("assignment_state", "!=", "draft"),
                                     ("status", "not in", ("completed", "closed_finance"))])
         for case in cases:
-            users = case.handled_by_id or case._notify_users(case.handling_region)
-            note = (" – " + case.followup_note) if case.followup_note else ""
-            case._todo(users, self.env._("Follow-up due: %(c)s%(n)s", c=case.case_no, n=note), "followup_due")
-            case.write({"followup_notified_on": today})
+            case._followup_remind()
         return len(cases)
+
+    def _followup_remind(self):
+        self.ensure_one()
+        case = self.sudo()
+        users = case.handled_by_id or case._notify_users(case.handling_region)
+        note = (" – " + case.followup_note) if case.followup_note else ""
+        case._todo(users, self.env._("Follow-up due: %(c)s%(n)s", c=case.case_no, n=note), "followup_due")
+        case.write({"followup_notified_on": fields.Date.context_today(self)})
 
     @api.model
     def _cron_escalate_unassigned(self):

@@ -198,6 +198,7 @@ class TestIofSeva(TransactionCase):
         with self.assertRaises(UserError):
             api.set_followup(c.id, today - timedelta(days=1), "x")  # past date
         d = api.set_followup(c.id, today + timedelta(days=2), "Call sponsor")
+        self.assertEqual(self.env["mail.activity"].search_count([("res_model", "=", "otm.iof.case"), ("res_id", "=", c.id), ("summary", "like", "Follow-up due")]), 0)
         self.assertEqual(d["followupDate"], str(today + timedelta(days=2)))
         Case = self.env["otm.iof.case"]
         self.assertEqual(Case._cron_followups(), 0)  # not due yet
@@ -207,6 +208,7 @@ class TestIofSeva(TransactionCase):
         after = self.env["mail.activity"].search_count([("res_model", "=", "otm.iof.case"), ("res_id", "=", c.id), ("user_id", "=", self.hand.id)])
         self.assertEqual(after, before + 1)
         Case._cron_followups()  # second run the same day must not remind again
+        self.assertEqual(self.env["mail.activity"].search_count([("res_model", "=", "otm.iof.case"), ("res_id", "=", c.id), ("user_id", "=", self.hand.id)]), after)
         self.assertEqual(self.env["mail.activity"].search_count([("res_model", "=", "otm.iof.case"), ("res_id", "=", c.id), ("user_id", "=", self.hand.id)]), after)
         st = api.stats({})
         self.assertIn(str(c.id), [x["id"] for x in st["followups"]])  # shows on the dashboard
