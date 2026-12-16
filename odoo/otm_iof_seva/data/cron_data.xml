@@ -31,6 +31,15 @@
         <field name="key">otm_iof_seva.retention_months</field>
         <field name="value">0</field>
     </record>
+    <record id="cron_iof_followups" model="ir.cron">
+        <field name="name">IOF Seva: case follow-up reminders</field>
+        <field name="model_id" ref="model_otm_iof_case"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_followups()</field>
+        <field name="interval_number">1</field>
+        <field name="interval_type">days</field>
+        <field name="active" eval="True"/>
+    </record>
     <record id="param_unassigned_days" model="ir.config_parameter">
         <field name="key">otm_iof_seva.unassigned_days</field>
         <field name="value">2</field>

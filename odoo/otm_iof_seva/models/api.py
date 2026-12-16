@@ -109,6 +109,7 @@ class OtmIofApi(models.AbstractModel):
             "originalReportingProvince": c.reported_from_id.code or "IOF-NC", "createdById": str(c.create_uid.id),
             "updatedAt": _iso(c.write_date), "resolvedAt": _iso(c.resolved_on) or None,
             "source": "excel" if c.source == "import" else c.source,
+            "followupDate": fields.Date.to_string(c.followup_date) or "", "followupNote": c.followup_note or "",
             "canAssign": c.can_assign, "canUpdate": c.can_update, "resolutionNote": c.resolution_note or "",
             "timeline": [], "documents": [], "finance": [], "assignments": [],
         }
@@ -417,6 +418,20 @@ class OtmIofApi(models.AbstractModel):
         case.write(vals)
         if note and status != "completed":
             case._log("update", note)
+        return self._case_dict(case)
+
+    @api.model
+    def set_followup(self, case_id, date=False, note=False):
+        case = self._case(case_id)
+        if case.status in ("completed", "closed_finance"):
+            raise UserError(self.env._("A resolved or closed case needs no follow-up."))
+        day = fields.Date.to_date(date) if date else False
+        if day and day < fields.Date.context_today(self):
+            raise UserError(self.env._("The follow-up date cannot be in the past."))
+        note = (note or "").strip()[:200] or False
+        case.write({"followup_date": day, "followup_note": note if day else False, "followup_notified_on": False})
+        case._log("update", self.env._("Next follow-up: %(d)s%(n)s", d=day, n=(" – " + note) if note else "") if day
+                  else self.env._("Follow-up cleared."))
         return self._case_dict(case)
 
     @api.model

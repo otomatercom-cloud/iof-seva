@@ -7,6 +7,7 @@
     <record id="notify_transferred_in" model="otm.iof.notify.event"><field name="code">transferred_in</field><field name="sequence">50</field><field name="email" eval="True"/><field name="whatsapp" eval="False"/></record>
     <record id="notify_transfer_rejected" model="otm.iof.notify.event"><field name="code">transfer_rejected</field><field name="sequence">60</field><field name="email" eval="True"/><field name="whatsapp" eval="False"/></record>
     <record id="notify_status" model="otm.iof.notify.event"><field name="code">status</field><field name="sequence">70</field><field name="email" eval="True"/><field name="whatsapp" eval="False"/></record>
+    <record id="notify_followup_due" model="otm.iof.notify.event"><field name="code">followup_due</field><field name="sequence">90</field><field name="email" eval="True"/><field name="whatsapp" eval="False"/></record>
     <record id="notify_overdue" model="otm.iof.notify.event"><field name="code">overdue</field><field name="sequence">80</field><field name="email" eval="True"/><field name="whatsapp" eval="False"/></record>
     <record id="cron_iof_whatsapp_send" model="ir.cron">
         <field name="name">IOF Seva: send WhatsApp outbox</field>

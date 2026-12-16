@@ -193,6 +193,8 @@ export interface Case {
   originalReportingProvince: string; // never changes on transfer
   createdById: string;
   updatedAt: string;
+  followupDate?: string;
+  followupNote?: string;
   resolvedAt?: string;
   source: "excel" | "portal" | "website";
   timeline: TimelineEvent[];

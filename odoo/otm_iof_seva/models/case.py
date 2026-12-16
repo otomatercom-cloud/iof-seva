@@ -50,6 +50,9 @@ class OtmIofCase(models.Model):
     # ---- Excel columns -------------------------------------------------------------------------
     sl = fields.Integer(string="SL", readonly=True, copy=False, index=True)
     active = fields.Boolean(default=True, help="Archived by the retention job; restore from the Odoo back-end (Archived filter).")
+    followup_date = fields.Date(index=True, copy=False, help="Next follow-up. The handler is reminded on this day.")
+    followup_note = fields.Char(copy=False)
+    followup_notified_on = fields.Date(copy=False)
     case_no = fields.Char(string="Case No.", readonly=True, copy=False, index=True)
     name = fields.Char(string="Case Name", required=True, tracking=True)
     summary = fields.Char(string="Short Description")
@@ -361,6 +364,20 @@ class OtmIofCase(models.Model):
         limit = fields.Datetime.now() - timedelta(days=30 * months)
         cases = self.sudo().search([("status", "=", "closed_finance"), ("resolved_on", "!=", False), ("resolved_on", "<", limit)])
         cases.write({"active": False})
+        return len(cases)
+
+    @api.model
+    def _cron_followups(self):
+        """Remind the handler (or the regional heads when nobody handles it yet) on the follow-up day."""
+        today = fields.Date.context_today(self)
+        cases = self.sudo().search([("followup_date", "!=", False), ("followup_date", "<=", today),
+                                    ("followup_notified_on", "!=", today), ("assignment_state", "!=", "draft"),
+                                    ("status", "not in", ("completed", "closed_finance"))])
+        for case in cases:
+            users = case.handled_by_id or case._notify_users(case.handling_region)
+            note = (" – " + case.followup_note) if case.followup_note else ""
+            case._todo(users, self.env._("Follow-up due: %(c)s%(n)s", c=case.case_no, n=note), "followup_due")
+            case.write({"followup_notified_on": today})
         return len(cases)
 
     @api.model

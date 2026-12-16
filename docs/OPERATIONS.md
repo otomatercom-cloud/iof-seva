@@ -78,3 +78,7 @@ Restore: `sudo -u postgres createdb demo_restore && sudo -u postgres pg_restore 
 
 ## Mobile app (PWA)
 The portal installs on phones as an app (no app store): open `https://<your-domain>/login` in Chrome (Android) → menu → **Install app**; on iPhone use Safari → Share → **Add to Home Screen**. It opens full-screen with the IOF icon. The service worker caches only icons/static files and an offline page; **case data is never stored on the phone**. Needs HTTPS. Case lists use a compact card layout on small screens.
+
+## Follow-ups and quick status
+- Case page → **Follow-up**: log what happened and set the **next follow-up date** (or pick Tomorrow / 3 days / 1 week / 2 weeks). On that day the handler gets a to-do in the bell and an e-mail ("Case follow-up is due"; switch on/off in Settings → Alert events). If nobody handles the case yet, the regional heads are reminded. The daily job is "IOF Seva: case follow-up reminders".
+- **Next step** buttons under the case header move a case along the approved process in one click (Start work, Waiting sponsor/judiciary, Mark completed, Close case). Update status only lists statuses the process allows.

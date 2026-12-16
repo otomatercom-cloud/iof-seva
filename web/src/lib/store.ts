@@ -43,6 +43,7 @@ interface State {
   registerCase: (input: CaseInput, by: User, submit: boolean) => Case | Promise<Case>;
   updateStatus: (caseId: string, status: StatusId, by: User, note?: string) => void;
   addTimeline: (caseId: string, type: TimelineType, text: string, by: User, internal?: boolean) => void;
+  setFollowup: (caseId: string, date: string, note?: string) => Promise<boolean>;
   assignCase: (caseId: string, toUserId: string, by: User, note?: string) => void;
   transferCase: (caseId: string, toProvince: string, reason: string, by: User, mode: "direct" | "request") => void;
   decideTransfer: (transferId: string, accept: boolean, by: User, note?: string) => void;
@@ -89,6 +90,7 @@ function odooActions(set: Setter, get: () => State, fail: (e: unknown) => never)
     }),
     updateStatus: (id, status, _by, note) => void run(() => odoo("change_status", id, status, note ?? false)),
     addTimeline: (id, type, text, _by, internal) => void run(() => odoo("add_timeline", id, type, text, !!internal)),
+    setFollowup: async (id, date, note) => { try { await run(() => odoo("set_followup", id, date || false, note || false)); return true; } catch { return false; } },
     assignCase: (id, to, _by, note) => void run(() => odoo("assign", id, to, note ?? false)),
     transferCase: (id, to, reason) => void run(() => odoo("transfer", id, to, reason)),
     decideTransfer: (id, accept, _by, note) => void run(() => odoo("decide_transfer", id, accept, note ?? false)),
@@ -191,6 +193,7 @@ export const useStore = create<State>()(
 
         addTimeline: (caseId, type, text, by, internal) =>
           patchCase(caseId, (c) => ({ ...c, timeline: [...c.timeline, ev(type, by, text, { internal })] })),
+        setFollowup: async (caseId, date, note) => { patchCase(caseId, (c) => ({ ...c, followupDate: date || "", followupNote: date ? note ?? "" : "" })); return true; },
 
         assignCase: (caseId, toUserId, by, note) => {
           const to = get().users.find((u) => u.id === toUserId)!;

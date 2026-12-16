@@ -18,6 +18,7 @@ EVENTS = [
     ("transfer_rejected", "My transfer request was decided"),
     ("status", "Status of my case changed"),
     ("overdue", "Assignment overdue"),
+    ("followup_due", "Case follow-up is due"),
 ]
 
 

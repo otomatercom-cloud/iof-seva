@@ -188,6 +188,29 @@ class TestIofSeva(TransactionCase):
                 self.assertTrue(self.env["otm.iof.case"].with_user(user).search_count([("id", "=", int(a["caseId"]))]))
         self.assertTrue(c)
 
+    def test_followup_reminder_fires_once_on_the_day(self):
+        from datetime import timedelta
+        from odoo import fields
+        c = self._case(self.hand)
+        c.sudo().write({"handled_by_id": self.hand.id})
+        api = self.env["otm.iof.api"].with_user(self.hand)
+        today = fields.Date.context_today(c)
+        with self.assertRaises(UserError):
+            api.set_followup(c.id, today - timedelta(days=1), "x")  # past date
+        d = api.set_followup(c.id, today + timedelta(days=2), "Call sponsor")
+        self.assertEqual(d["followupDate"], str(today + timedelta(days=2)))
+        Case = self.env["otm.iof.case"]
+        self.assertEqual(Case._cron_followups(), 0)  # not due yet
+        c.sudo().write({"followup_date": today})
+        before = self.env["mail.activity"].search_count([("res_model", "=", "otm.iof.case"), ("res_id", "=", c.id), ("user_id", "=", self.hand.id)])
+        self.assertGreaterEqual(Case._cron_followups(), 1)
+        after = self.env["mail.activity"].search_count([("res_model", "=", "otm.iof.case"), ("res_id", "=", c.id), ("user_id", "=", self.hand.id)])
+        self.assertEqual(after, before + 1)
+        Case._cron_followups()  # second run the same day must not remind again
+        self.assertEqual(self.env["mail.activity"].search_count([("res_model", "=", "otm.iof.case"), ("res_id", "=", c.id), ("user_id", "=", self.hand.id)]), after)
+        api.set_followup(c.id, False)
+        self.assertFalse(c.followup_date)
+
     def test_new_user_needs_a_strong_initial_password(self):
         api = self.env["otm.iof.api"].with_user(self.pres)
         base = {"name": "New Coord", "email": "newcoord@iof.test", "role": "coordinator", "provinceCode": "IOF-EP-Dammam"}
