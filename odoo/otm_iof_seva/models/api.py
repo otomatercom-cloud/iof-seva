@@ -343,7 +343,9 @@ class OtmIofApi(models.AbstractModel):
         awaiting_by = {}
         for c_code in [c for c, v in per_c.items() if v.get("awaiting")]:
             awaiting_by[c_code] = light(waiting_q + [("handling_committee_id.code", "=", c_code)], "registration_date asc, id asc", 2)
-        events = env["otm.iof.case.event"].search([("is_internal", "=", False)], order="date desc, id desc", limit=7)
+        events = env["otm.iof.case.event"].search([("is_internal", "=", False)], order="date desc, id desc", limit=40)
+        seen = set(Case.search([("id", "in", events.case_id.ids)]).ids)  # only cases this user may actually read
+        events = events.filtered(lambda e: e.case_id.id in seen)[:7]
         return {
             "byStatus": by_status, "critical": crit, "regMonth": reg_m, "resMonth": res_m, "byProvince": prov, "byIssue": issue,
             "matrix": matrix, "cross": cross, "region": reg, "perCommittee": per_c, "perHandler": per_h, "spendIof": spend,

@@ -180,6 +180,14 @@ class TestIofSeva(TransactionCase):
         self.assertFalse(c.active)
         self.assertTrue(fresh.active)
 
+    def test_dashboard_stats_work_for_every_role_and_hide_foreign_activity(self):
+        c = self._case(self.hand)
+        for user in (self.pres, self.sec, self.head_cp, self.coord, self.hand):
+            r = self.env["otm.iof.api"].with_user(user).stats()
+            for a in r["activity"]:
+                self.assertTrue(self.env["otm.iof.case"].with_user(user).search_count([("id", "=", int(a["caseId"]))]))
+        self.assertTrue(c)
+
     def test_new_user_needs_a_strong_initial_password(self):
         api = self.env["otm.iof.api"].with_user(self.pres)
         base = {"name": "New Coord", "email": "newcoord@iof.test", "role": "coordinator", "provinceCode": "IOF-EP-Dammam"}
