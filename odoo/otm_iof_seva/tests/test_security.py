@@ -208,8 +208,11 @@ class TestIofSeva(TransactionCase):
         self.assertEqual(after, before + 1)
         Case._cron_followups()  # second run the same day must not remind again
         self.assertEqual(self.env["mail.activity"].search_count([("res_model", "=", "otm.iof.case"), ("res_id", "=", c.id), ("user_id", "=", self.hand.id)]), after)
+        st = api.stats({})
+        self.assertIn(str(c.id), [x["id"] for x in st["followups"]])  # shows on the dashboard
         api.set_followup(c.id, False)
         self.assertFalse(c.followup_date)
+        self.assertNotIn(str(c.id), [x["id"] for x in api.stats({})["followups"]])
 
     def test_new_user_needs_a_strong_initial_password(self):
         api = self.env["otm.iof.api"].with_user(self.pres)

@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
-import { ArrowRight, AlertOctagon, Clock3, UserPlus } from "lucide-react";
+import { ArrowRight, AlertOctagon, CalendarClock, Clock3, UserPlus } from "lucide-react";
 import { Avatar, Badge, Card, CardHeader, EmptyState, Progress } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { PriorityBadge, StatusBadge } from "@/components/common/badges";
@@ -60,6 +60,28 @@ export function CriticalCases({ cases }: { cases: Case[] }) {
           </Link></li>
         ))}
         {rows.length === 0 && <li><EmptyState title="No critical cases open" description="Great — nothing urgent right now." /></li>}
+      </ul>
+    </Card>
+  );
+}
+
+export function FollowUps({ cases }: { cases: Case[] }) {
+  const today = new Date().toISOString().slice(0, 10);
+  const rows = cases.filter((c) => c.followupDate && !["resolved", "closed"].includes(statusById(c.status).bucket)).slice(0, 8);
+  return (
+    <Card>
+      <CardHeader title={<span className="flex items-center gap-2"><CalendarClock className="size-4 text-brand" /> Follow-ups</span>} description="Due, overdue and next 7 days" />
+      <ul className="divide-y divide-line px-5 pb-2 pt-2">
+        {rows.map((c) => {
+          const d = c.followupDate!.slice(0, 10); const late = d < today; const due = d === today;
+          return (
+            <li key={c.id}><Link href={`/cases/${c.id}`} className="flex items-center gap-3 py-2.5 hover:opacity-80">
+              <span className="min-w-0 flex-1"><span className="block truncate text-[13.5px] font-medium">{c.name}</span><span className="block truncate text-xs text-muted">{c.caseNo}{c.followupNote ? ` · ${c.followupNote}` : ""}</span></span>
+              <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-medium ${late ? "bg-red-100 text-danger" : due ? "bg-amber-100 text-amber-800" : "bg-slate-100 text-muted"}`}>{late ? "Overdue · " : due ? "Today · " : ""}{fmtDate(d)}</span>
+            </Link></li>
+          );
+        })}
+        {rows.length === 0 && <li><EmptyState title="No follow-ups scheduled" description="Set a follow-up date on a case to see it here." /></li>}
       </ul>
     </Card>
   );

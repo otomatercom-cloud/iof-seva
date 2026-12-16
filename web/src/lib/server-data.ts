@@ -23,7 +23,7 @@ export interface Stats {
   matrix: { provs: string[]; rows: { i: IssueType; v: number[] }[] };
   cross: number;
   spendIof: number;
-  recent: Case[]; critical: Case[]; pending: Case[]; mine: Case[];
+  recent: Case[]; critical: Case[]; pending: Case[]; mine: Case[]; followups: Case[];
   activity: Feed;
   queue: { waiting: number; crossProvince: number; critical: number; stale: number };
   perCommittee: Record<string, Counts>;
@@ -40,7 +40,7 @@ interface Raw {
   byProvince: Record<string, number>; byIssue: Record<string, number>; matrix: Record<string, Record<string, number>>; cross: number;
   region: Record<string, { total?: number; open?: number; critical?: number; awaiting?: number; resolved?: number; avgDays?: number }>;
   perCommittee: Record<string, Partial<Counts>>; perHandler: Record<string, Partial<Counts>>; spendIof: number;
-  recent: Case[]; criticalCases: Case[]; pendingCases: Case[]; mine: Case[]; activity: Feed; queue: Stats["queue"]; awaitingBy: Record<string, Case[]>;
+  recent: Case[]; followups?: Case[]; criticalCases: Case[]; pendingCases: Case[]; mine: Case[]; activity: Feed; queue: Stats["queue"]; awaitingBy: Record<string, Case[]>;
 }
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov"];
 function fromRaw(r: Raw, issues: IssueType[]): Stats {
@@ -59,7 +59,7 @@ function fromRaw(r: Raw, issues: IssueType[]): Stats {
     }).filter((x) => x.total > 0),
     matrix: { provs: provs.map((p) => p.code), rows: issues.map((i) => ({ i, v: provs.map((p) => r.matrix[i.id]?.[p.code] ?? 0) })).filter((x) => x.v.some(Boolean)) },
     cross: r.cross, spendIof: r.spendIof,
-    recent: r.recent, critical: r.criticalCases, pending: r.pendingCases, mine: r.mine, activity: r.activity, queue: r.queue,
+    recent: r.recent, followups: r.followups ?? [], critical: r.criticalCases, pending: r.pendingCases, mine: r.mine, activity: r.activity, queue: r.queue,
     perCommittee: Object.fromEntries(Object.entries(r.perCommittee).map(([k, v]) => [k, c0(v)])),
     perHandler: Object.fromEntries(Object.entries(r.perHandler).map(([k, v]) => [k, c0(v)])),
     awaitingBy: r.awaitingBy,
@@ -85,6 +85,7 @@ function localStats(all: Case[], issues: IssueType[], range: Range, meProvince: 
     spendIof: act.flatMap((c) => c.finance).filter((f) => f.paidBy === "IOF").reduce((s, f) => s + f.amountSAR, 0),
     recent: [...act].sort((a, b) => +new Date(b.registeredOn) - +new Date(a.registeredOn)).slice(0, 6),
     critical: act.filter((c) => c.priority === "critical" && isOpen(c)).slice(0, 5),
+    followups: act.filter((c) => c.followupDate && isOpen(c)).sort((a, b) => (a.followupDate! < b.followupDate! ? -1 : 1)).slice(0, 8),
     pending: waiting.slice(0, 5), mine: [], activity: activityFeed(cs, 7), perCommittee, perHandler, awaitingBy,
     queue: { waiting: waiting.length, crossProvince: waiting.filter((c) => c.originalReportingProvince !== c.handlingCommittee).length, critical: waiting.filter((c) => c.priority === "critical").length, stale: waiting.filter((c) => (Date.parse("2026-11-03") - Date.parse(c.registeredOn)) / day >= 3).length },
   };

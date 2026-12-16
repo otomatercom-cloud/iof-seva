@@ -4,7 +4,7 @@ import { Plus } from "lucide-react";
 import { PageHeader } from "@/components/ui/card";
 import { DashboardStats } from "@/components/dashboard/dashboard-stats";
 import { ChartCard, Donut, MonthlyChart, ProvinceBars, TrendChart, statusDonutData } from "@/components/dashboard/charts";
-import { CriticalCases, MyTasks, PendingAssignments, ProvincePerformance, RecentActivities, RecentCases } from "@/components/dashboard/dashboard-sections";
+import { FollowUps, CriticalCases, MyTasks, PendingAssignments, ProvincePerformance, RecentActivities, RecentCases } from "@/components/dashboard/dashboard-sections";
 import { useCurrentUser } from "@/lib/store";
 import { useStats } from "@/lib/server-data";
 import { canRegister, dashboardTitle, isNational } from "@/lib/permissions";
@@ -39,6 +39,7 @@ export default function DashboardPage() {
         <div className="grid gap-5 xl:grid-cols-[1.5fr_1fr]">
           <MyTasks cases={S?.mine ?? []} />
           <ChartCard title="Case status breakdown" description="Your assigned cases"><Donut data={statusDonutData(st)} /></ChartCard>
+          <FollowUps cases={S?.followups ?? []} />
           <RecentActivities feed={S?.activity ?? []} />
           <ChartCard title="Case resolution trend" description="Resolved per month and average days"><TrendChart data={m} /></ChartCard>
         </div>
@@ -57,6 +58,7 @@ export default function DashboardPage() {
             <RecentCases cases={S?.recent ?? []} />
             <CriticalCases cases={S?.critical ?? []} />
           </div>
+          <FollowUps cases={S?.followups ?? []} />
           <div className="grid gap-5 xl:grid-cols-[1fr_1fr]">
             <PendingAssignments cases={S?.pending ?? []} />
             <RecentActivities feed={S?.activity ?? []} />

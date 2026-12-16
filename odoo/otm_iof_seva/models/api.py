@@ -352,6 +352,7 @@ class OtmIofApi(models.AbstractModel):
             "matrix": matrix, "cross": cross, "region": reg, "perCommittee": per_c, "perHandler": per_h, "spendIof": spend,
             "recent": light(base, "registration_date desc, id desc", 6),
             "criticalCases": light(base + open_d + [("priority", "=", "critical")], "id desc", 5),
+            "followups": light(base + open_d + [("followup_date", "!=", False), ("followup_date", "<=", fields.Date.add(fields.Date.context_today(self), days=7))], "followup_date asc, id asc", 8),
             "pendingCases": light(waiting_q, "registration_date asc, id asc", 5),
             "mine": light(base + open_d + [("handled_by_id", "=", user.id)], "write_date desc", 6),
             "queue": queue, "awaitingBy": awaiting_by,
